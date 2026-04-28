@@ -111,7 +111,7 @@ REFLEX_AI_GAME/
 
 ## 🌐 Canlı Demo
 
-👉 https://github.com/fatmanurylmaaaz/reflex-ai-game
+👉 [Oyunu Oyna](https://fatmanurylmaaaz.github.io/reflex-ai-game/)
 
 ---
 
