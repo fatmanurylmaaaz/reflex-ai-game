@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<!--
+  ═══════════════════════════════════════════════════════════════════
+    REFLEX AI 
+  ═══════════════════════════════════════════════════════════════════
+-->
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Sayfa başlığı - tarayıcı sekmesinde görünür -->
+    <title>⚡ REFLEX AI - Refleks Oyunu</title>
+    <!-- Google Fonts - Orbitron (oyun teması) ve Rajdhani (genel metin) -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Harici CSS dosyası - stil tanımlamaları burada -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!--
+      ANA KAPSAYICI (Game Container)
+      Tüm oyun ekranlarını ve HUD'u içinde barındırır.
+    -->
+    <div id="game-container">
+
+        <!-- ════════════════════════════════════════════════
+             ARKA PLAN EFEKTLERİ
+             - bg-grid: CSS ile oluşturulan ızgara deseni
+             - bg-particles: Canvas ile animasyonlu parçacıklar
+             ════════════════════════════════════════════════ -->
+        <div class="bg-grid"></div>
+        <canvas class="bg-particles" id="bg-particles"></canvas>
+
+        <!-- ════════════════════════════════════════════════
+             1. MENÜ EKRANI (Başlangıç Ekranı)
+             Kullanıcı oyunu buradan başlatır.
+             İstatistikler, nasıl oynanır bilgisi ve butonlar içerir.
+             ════════════════════════════════════════════════ -->
+        <div id="menu-screen">
+            <!-- Oyun başlığı - animasyonlu gradient metin -->
+            <div class="game-title">⚡ REFLEX AI</div>
+            <div class="subtitle">Bağımlılık Yapan Refleks Oyunu</div>
+
+            <!-- Kullanıcı karşılama mesajı - kişiselleştirme -->
+            <div id="welcome-message" class="welcome-text"></div>
+
+            <!-- İstatistik önizlemesi - LocalStorage'dan çekilir -->
+            <div class="stats-preview">
+                <div class="stat-box">
+                    <div class="stat-label">En Yüksek Skor</div>
+                    <div class="stat-value" id="menu-highscore">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Oynanan Oyun</div>
+                    <div class="stat-value" id="menu-games">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Toplam Tıklama</div>
+                    <div class="stat-value" id="menu-totalclicks">0</div>
+                </div>
+            </div>
+
+            <!-- Nasıl Oynanır - kullanıcı rehberi -->
+            <div class="how-to-play">
+                <span>🎯</span> Ekrana çıkan objeleri hızlıca tıkla!<br>
+                <span>🔥</span> Ard arda doğru tıklamalarla combo yap!<br>
+                <span>🤖</span> AI senin refleksine göre zorluğu ayarlar!<br>
+                <span>❤️</span> Kaçırdığın objeler canını azaltır!
+            </div>
+
+            <!-- Ana butonlar -->
+            <button class="menu-btn" id="btn-start">🎮 BAŞLA</button>
+            <button class="menu-btn secondary" id="btn-tutorial">📖 NASIL OYNANIR</button>
+            <button class="menu-btn secondary" id="btn-leaderboard">🏆 LİDERLİK TABLOSU</button>
+            <button class="menu-btn secondary" id="btn-settings">⚙️ AYARLAR</button>
+        </div>
+
+        <!-- ════════════════════════════════════════════════
+             2. OYUN EKRANI (Canvas)
+             HTML5 Canvas API kullanılarak çizilen oyun alanı.
+             Tüm oyun objeleri, partiküller ve efektler burada render edilir.
+             ════════════════════════════════════════════════ -->
+        <div id="game-screen">
+            <canvas id="game-canvas"></canvas>
+        </div>
+
+        <!-- ════════════════════════════════════════════════
+             3. HUD (Heads-Up Display)
+             Oyun sırasında ekranın üstünde görünen bilgi paneli.
+             Skor, combo, seviye ve can bilgilerini gösterir.
+             ════════════════════════════════════════════════ -->
+        <div id="hud">
+            <div class="hud-item">
+                <div class="hud-label">Skor</div>
+                <div class="hud-value hud-score" id="hud-score">0</div>
+            </div>
+            <div class="hud-item">
+                <div class="hud-label">Combo</div>
+                <div class="hud-value hud-combo" id="hud-combo">x1</div>
+            </div>
+            <div class="hud-item">
+                <div class="hud-label">Seviye</div>
+                <div class="hud-value hud-level" id="hud-level">1</div>
+            </div>
+            <div class="hud-item">
+                <div class="hud-label">Can</div>
+                <div class="hud-value hud-lives" id="hud-lives">❤️❤️❤️</div>
+            </div>
+            <div class="hud-item">
+                <div class="hud-label">Refleks</div>
+                <div class="hud-value hud-reflex" id="hud-reflex">---</div>
+            </div>
+        </div>
+
+        <!-- Combo bar - combo süresini gösteren ilerleme çubuğu -->
+        <div id="combo-bar-container">
+            <div id="combo-bar"></div>
+        </div>
+        <div id="combo-text">COMBO!</div>
+
+        <!-- Seviye atlama bildirimi -->
+        <div id="level-up-notification">
+            <div class="level-up-title">SEVİYE ATLADIN!</div>
+            <div class="level-up-subtitle" id="level-up-text">Seviye 2</div>
+        </div>
+
+        <!-- ════════════════════════════════════════════════
+             4. OYUN BİTİŞ EKRANI
+             Oyun sonunda skor, istatistikler ve butonlar gösterilir.
+             ════════════════════════════════════════════════ -->
+        <div id="gameover-screen">
+            <div class="gameover-title">OYUN BİTTİ</div>
+            <div class="final-score" id="final-score">0</div>
+            <div class="final-rank" id="final-rank"></div>
+
+            <div class="final-stats">
+                <div class="stat-box">
+                    <div class="stat-label">Maks Combo</div>
+                    <div class="stat-value" id="final-maxcombo">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Doğru Tıklama</div>
+                    <div class="stat-value" id="final-hits">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Kaçırma</div>
+                    <div class="stat-value" id="final-misses">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Ort. Refleks</div>
+                    <div class="stat-value" id="final-avgreflex">0ms</div>
+                </div>
+            </div>
+
+            <button class="menu-btn" id="btn-restart">🔄 TEKRAR OYNA</button>
+            <button class="menu-btn secondary" id="btn-menu">🏠 ANA MENÜ</button>
+        </div>
+
+        <!-- ════════════════════════════════════════════════
+             5. İSİM GİRİŞ EKRANI (Yeni Rekor)
+             Yüksek skor yapıldığında kullanıcıdan isim ister.
+             ════════════════════════════════════════════════ -->
+        <div id="name-input-container">
+            <div class="record-title">🎉 YENİ REKOR!</div>
+            <div class="record-subtitle">Tebrikler! Liderlik tablosuna kaydol</div>
+            <div class="record-score" id="record-score-display">0</div>
+            <input type="text" id="player-name" placeholder="İSMİNİZİ GİRİN" maxlength="15" autocomplete="off">
+            <div class="error-message" id="name-error"></div>
+            <button class="menu-btn" id="btn-save">💾 KAYDET</button>
+            <button class="menu-btn secondary" id="btn-skip">ATLA</button>
+        </div>
+
+        <!-- ════════════════════════════════════════════════
+             6. LİDERLİK TABLOSU EKRANI
+             LocalStorage'dan çekilen en yüksek skorları gösterir.
+             ════════════════════════════════════════════════ -->
+        <div id="leaderboard-screen">
+            <div class="leaderboard-title">🏆 LİDERLİK TABLOSU</div>
+            <table class="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th>Sıra</th>
+                        <th>İsim</th>
+                        <th>Skor</th>
+                        <th>Seviye</th>
+                        <th>Tarih</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body">
+                    <!-- JavaScript ile doldurulur -->
+                </tbody>
+            </table>
+            <div class="leaderboard-empty" id="leaderboard-empty">
+                Henüz skor kaydedilmemiş!
+            </div>
+            <button class="menu-btn" id="btn-back">⬅️ GERİ DÖN</button>
+        </div>
+
+        <!-- ════════════════════════════════════════════════
+             7. NASIL OYNANIR EKRANI (Tutorial)
+             Kullanıcıya oyunun kurallarını ve ipuçlarını gösterir.
+             ════════════════════════════════════════════════ -->
+        <div id="tutorial-screen">
+            <div class="tutorial-title">📖 NASIL OYNANIR?</div>
+            <div class="tutorial-content">
+                <div class="tutorial-item">
+                    <div class="tutorial-icon">🎯</div>
+                    <div class="tutorial-text">
+                        <strong>Objeleri Tıkla</strong><br>
+                        Ekranda beliren neon objeleri hızlıca tıklayarak puan kazanın.
+                        Her objenin farklı puan değeri vardır.
+                    </div>
+                </div>
+                <div class="tutorial-item">
+                    <div class="tutorial-icon">🔥</div>
+                    <div class="tutorial-text">
+                        <strong>Combo Yap</strong><br>
+                        Ard arda doğru tıklamalarla combo çarpanı oluşturun.
+                        x2, x3, x5... Ne kadar yüksek combo o kadar çok puan!
+                    </div>
+                </div>
+                <div class="tutorial-item">
+                    <div class="tutorial-icon">🤖</div>
+                    <div class="tutorial-text">
+                        <strong>AI Zorluk Ayarı</strong><br>
+                        Yapay zeka refleks hızınıza göre zorluğu otomatik ayarlar.
+                        Hızlıysanız daha zor, yavaşsanız daha kolay objeler çıkar.
+                    </div>
+                </div>
+                <div class="tutorial-item">
+                    <div class="tutorial-icon">❤️</div>
+                    <div class="tutorial-text">
+                        <strong>Can Sistemi</strong><br>
+                        3 canınız var. Objeyi kaçırırsanız can azalır.
+                        Tüm canlar bittiğinde oyun sona erer.
+                    </div>
+                </div>
+                <div class="tutorial-item">
+                    <div class="tutorial-icon">⭐</div>
+                    <div class="tutorial-text">
+                        <strong>Seviye Sistemi</strong><br>
+                        Skor arttıkça seviye atlayın. Her seviyede yeni obje türleri
+                        ve daha hızlı oyun temposu sizi bekler!
+                    </div>
+                </div>
+            </div>
+            <button class="menu-btn" id="btn-tutorial-back">⬅️ GERİ DÖN</button>
+        </div>
+
+        <!-- ════════════════════════════════════════════════
+             8. AYARLAR EKRANI
+             Ses, zorluk ve kişiselleştirme ayarları.
+             ════════════════════════════════════════════════ -->
+        <div id="settings-screen">
+            <div class="settings-title">⚙️ AYARLAR</div>
+            <div class="settings-content">
+                <div class="setting-item">
+                    <label for="setting-sound">🔊 Ses Efektleri</label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="setting-sound" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <label for="setting-music">🎵 Arka Plan Müziği</label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="setting-music">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <label for="setting-particles">✨ Partikül Efektleri</label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="setting-particles" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <label for="setting-difficulty">🎚️ Başlangıç Zorluğu</label>
+                    <select id="setting-difficulty">
+                        <option value="easy">Kolay</option>
+                        <option value="normal" selected>Normal</option>
+                        <option value="hard">Zor</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label for="setting-username">👤 Kullanıcı Adı</label>
+                    <input type="text" id="setting-username" placeholder="İsminizi girin" maxlength="15">
+                </div>
+                <div class="setting-item danger">
+                    <button class="danger-btn" id="btn-reset-data">🗑️ Tüm Verileri Sıfırla</button>
+                </div>
+            </div>
+            <button class="menu-btn" id="btn-settings-save">💾 KAYDET</button>
+            <button class="menu-btn secondary" id="btn-settings-back">⬅️ GERİ DÖN</button>
+        </div>
+
+        <!-- ════════════════════════════════════════════════
+             9. YARDIM / BİLGİLENDİRME MODAL
+             Oyun sırasında ESC tuşu ile açılır.
+             ════════════════════════════════════════════════ -->
+        <div id="pause-modal">
+            <div class="pause-content">
+                <div class="pause-title">⏸️ DURAKLATILDI</div>
+                <div class="pause-info">
+                    <p>Devam etmek için <strong>ESC</strong> veya <strong>Devam Et</strong> butonuna tıklayın.</p>
+                    <p>Kısayollar:</p>
+                    <ul>
+                        <li><strong>ESC</strong> - Duraklat / Devam Et</li>
+                        <li><strong>Fare</strong> - Objeleri tıkla</li>
+                    </ul>
+                </div>
+                <button class="menu-btn" id="btn-resume">▶️ DEVAM ET</button>
+                <button class="menu-btn secondary" id="btn-pause-menu">🏠 ANA MENÜ</button>
+            </div>
+        </div>
+
+    </div><!-- /game-container -->
+
+    <!--
+      ════════════════════════════════════════════════════════════════
+      JAVASCRIPT DOSYALARI
+      Kod modüler yapıda, her dosya belirli bir sorumluluğa sahip:
+      - game.js: Ana oyun motoru ve döngüsü
+      - ui.js: Kullanıcı arayüzü ve ekran yönetimi
+      - storage.js: LocalStorage işlemleri ve veri yönetimi
+      - audio.js: Ses efektleri ve müzik yönetimi
+      - particles.js: Partikül sistemi ve görsel efektler
+      - main.js: Uygulama başlatma ve event listener'lar
+      ════════════════════════════════════════════════════════════════
+    -->
+    <script src="js/storage.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/particles.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
